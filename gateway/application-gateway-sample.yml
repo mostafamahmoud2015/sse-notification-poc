@@ -1,0 +1,30 @@
+# Merge into your Spring Cloud Gateway application.yml.
+# SSE needs a long-lived upstream connection and no full-response buffering.
+
+spring:
+  cloud:
+    gateway:
+      # Netty client: 0 disables the response timeout so streaming connections are not cut idle.
+      httpclient:
+        response-timeout: 0
+        pool:
+          type: elastic
+      # Optional: default routes — adjust service URIs / discovery names.
+      routes:
+        - id: notifications-and-api
+          # Prefer lb://service-id when using Spring Cloud LoadBalancer + sticky sessions (see below).
+          uri: http://127.0.0.1:8099
+          predicates:
+            - Path=/api/notifications/**
+          metadata:
+            # Some Gateway versions honor per-route response timeouts via metadata — if unsupported,
+            # rely on the global httpclient.response-timeout above.
+            response-timeout: 0
+          # Do not attach default retry filters to this route — retries break SSE.
+
+  # Avoid loading entire SSE streams into memory as a single buffer (tune per workload).
+  codec:
+    max-in-memory-size: 256KB
+
+# Sticky sessions (same user → same backend instance) reduce duplicate live SSE deliveries when
+# multiple tabs reconnect, but only PostgreSQL + UI dedupe are fully reliable across instances.

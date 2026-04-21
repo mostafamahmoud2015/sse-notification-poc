@@ -1,0 +1,38 @@
+# Maven / Java
+**/target/
+*.class
+*.war
+*.ear
+hs_err_pid*
+replay_pid*
+
+# Node / Angular
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/cache/
+
+# IDE
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs & temp
+*.log
+npm-debug.log*
+*.tmp
+*.temp
+
+# Local env (never commit secrets)
+.env
+.env.*
+!.env.example

@@ -1,0 +1,45 @@
+# Entry URL for browsers and tools. Proxies to the Spring Boot app on 8099 (see be.cmd).
+# Docker Desktop permanently owns :8080 on this machine — gateway runs on 8081.
+# Override with env SERVER_PORT to use a different port.
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  application:
+    name: sse-api-gateway
+  cloud:
+    gateway:
+      httpclient:
+        # Do NOT use response-timeout: 0 — it means "zero ms" and causes 504 on normal API calls.
+        # Omit = no global response timeout (needed for long-lived SSE on /api/notifications/stream).
+        connect-timeout: 10000
+        pool:
+          type: elastic
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "http://localhost:4200"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+      default-filters:
+        # Collapse duplicate CORS headers that arise when both gateway and backend add them.
+        # Without this EventSource (SSE) silently fails in browsers while XHR still works.
+        - DedupeResponseHeader=Access-Control-Allow-Credentials Access-Control-Allow-Origin, RETAIN_FIRST
+      routes:
+        # SSE route must be listed before /api/** so the predicate matches the stream specifically.
+        - id: backend-sse-stream
+          uri: http://127.0.0.1:8099
+          predicates:
+            - Path=/api/notifications/stream
+          filters:
+            # Tell any upstream proxy (nginx, CDN) not to buffer the SSE body.
+            - SetResponseHeader=X-Accel-Buffering, no
+            - SetResponseHeader=Cache-Control, no-cache
+        - id: backend-api
+          uri: http://127.0.0.1:8099
+          predicates:
+            - Path=/api/**
+
+  codec:
+    max-in-memory-size: 256KB

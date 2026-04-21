@@ -1,0 +1,16 @@
+# Matches backend/src/main/resources/application.yml (database app, user app, password app).
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sse-postgres
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
